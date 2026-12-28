@@ -268,6 +268,9 @@ void HuSprTexLoad(ANIMDATA *anim, short bmp, short slot, GXTexWrapMode wrap_s, G
             break;
 
         default:
+            if (!tex_data->tex_initialized) {
+                GXInitTexObj(tex_obj, bmp_ptr->data, sizeX, sizeY, GX_TF_I8, wrap_s, wrap_t, GX_FALSE);
+            }
             break;
     }
     GXInitTexObjLOD(tex_obj, filter, filter, 0, 0, 0, GX_FALSE, GX_FALSE, GX_ANISO_1);

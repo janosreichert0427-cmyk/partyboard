@@ -4,20 +4,35 @@
 #include <types.h>
 
 #include <game/dvd.h>
-#include <game/msm.h>
 #include <game/object.h>
+#include <port/runtime.h>
+
+#ifdef __XSDK__
+#include <xsdk/thread.h>
+#endif
 
 // Credits: Super Monkey Ball
 
 static VIRetraceCallback sVIRetraceCallback = NULL;
 
+#ifdef __XSDK__
+// The xsdk log transport makes every formatted line expensive, and the game prints a lot of debug output.
+#define PB_STUB_LOG(...) ((void)0)
+#else
+#define PB_STUB_LOG(...) puts(__VA_ARGS__)
+#endif
+
 void OSReport(const char *msg, ...)
 {
+#ifdef __XSDK__
+    (void)msg;
+#else
     va_list args;
     va_start(args, msg);
     vprintf(msg, args);
     fflush(stdout);
     va_end(args);
+#endif
 }
 
 u32 OSGetConsoleType()
@@ -57,12 +72,12 @@ void DCStoreRangeNoSync(void *addr, u32 nBytes)
 
 void DEMOUpdateStats(unsigned char inc)
 {
-    puts("DEMOUpdateStats is a stub");
+    PB_STUB_LOG("DEMOUpdateStats is a stub");
 }
 
 void DEMOPrintStats(void)
 {
-    puts("DEMOPrintStats is a stub");
+    PB_STUB_LOG("DEMOPrintStats is a stub");
 }
 
 // s32 DVDCancel(volatile DVDCommandBlock *block)
@@ -90,204 +105,217 @@ void DEMOPrintStats(void)
 
 BOOL EXIDeselect(s32 chan)
 {
-    puts("EXIDeselect is a stub");
+    PB_STUB_LOG("EXIDeselect is a stub");
     return FALSE;
 }
 
 BOOL EXIDma(s32 chan, void *buffer, s32 size, u32 d, EXICallback e)
 {
-    puts("EXIDma is a stub");
+    PB_STUB_LOG("EXIDma is a stub");
     return FALSE;
 }
 
 BOOL EXIImm(s32 chan, void *b, s32 c, u32 d, EXICallback e)
 {
-    puts("EXIImm is a stub");
+    PB_STUB_LOG("EXIImm is a stub");
     return FALSE;
 }
 
 BOOL EXILock(s32 chan, u32 b, EXICallback c)
 {
-    puts("EXILock is a stub");
+    PB_STUB_LOG("EXILock is a stub");
     return FALSE;
 }
 
 BOOL EXISelect(s32 chan, u32 b, u32 c)
 {
-    puts("EXISelect is a stub");
+    PB_STUB_LOG("EXISelect is a stub");
     return FALSE;
 }
 
 BOOL EXISync(s32 chan)
 {
-    puts("EXISync is a stub");
+    PB_STUB_LOG("EXISync is a stub");
     return FALSE;
 }
 
 BOOL EXIUnlock(s32 chan)
 {
-    puts("EXIUnlock is a stub");
+    PB_STUB_LOG("EXIUnlock is a stub");
     return FALSE;
 }
 
 void LCEnable()
 {
-    puts("LCEnable is a stub");
+    PB_STUB_LOG("LCEnable is a stub");
 }
 
 void OSClearContext(OSContext *context)
 {
-    puts("OSClearContext is a stub");
+    PB_STUB_LOG("OSClearContext is a stub");
 }
 
 BOOL OSDisableInterrupts()
 {
-    puts("OSDisableInterrupts is a stub");
+    PB_STUB_LOG("OSDisableInterrupts is a stub");
     return FALSE;
 }
 
 void OSDumpContext(OSContext *context)
 {
-    puts("OSDumpContext is a stub");
+    PB_STUB_LOG("OSDumpContext is a stub");
 }
 
 OSThread *OSGetCurrentThread()
 {
-    puts("OSGetCurrentThread is a stub");
+    PB_STUB_LOG("OSGetCurrentThread is a stub");
     return 0;
 }
 
 u16 OSGetFontEncode()
 {
-    puts("OSGetFontEncode is a stub");
+    PB_STUB_LOG("OSGetFontEncode is a stub");
     return 0;
 }
 
 char *OSGetFontTexture(const char *string, void **image, s32 *x, s32 *y, s32 *width)
 {
-    puts("OSGetFontTexture is a stub");
+    PB_STUB_LOG("OSGetFontTexture is a stub");
     return 0;
 }
 
 char *OSGetFontWidth(const char *string, s32 *width)
 {
-    puts("OSGetFontWidth is a stub");
+    PB_STUB_LOG("OSGetFontWidth is a stub");
     return 0;
 }
 
 BOOL OSGetResetButtonState()
 {
-    puts("OSGetResetButtonState is a stub");
+    PB_STUB_LOG("OSGetResetButtonState is a stub");
     return FALSE;
 }
 
 u32 OSGetStackPointer()
 {
-    puts("OSGetStackPointer is a stub");
+    PB_STUB_LOG("OSGetStackPointer is a stub");
     return 0;
 }
 
 BOOL OSInitFont(OSFontHeader *fontData)
 {
-    puts("OSInitFont is a stub");
+    PB_STUB_LOG("OSInitFont is a stub");
     return FALSE;
 }
 
 BOOL OSLink(OSModuleInfo *newModule, void *bss)
 {
-    puts("OSLink is a stub");
+    PB_STUB_LOG("OSLink is a stub");
     return TRUE;
 }
 
 void OSLoadContext(OSContext *context)
 {
-    puts("OSLoadContext is a stub");
+    PB_STUB_LOG("OSLoadContext is a stub");
 }
 
 void OSResetSystem(int reset, u32 resetCode, BOOL forceMenu)
 {
-    puts("OSResetSystem is a stub");
+    partyboard_stop_all_rumble();
+    PB_STUB_LOG("OSResetSystem is a stub");
 }
 
 BOOL OSRestoreInterrupts(BOOL level)
 {
-    puts("OSRestoreInterrupts is a stub");
+    PB_STUB_LOG("OSRestoreInterrupts is a stub");
     return FALSE;
 }
 
 s32 OSResumeThread(OSThread *thread)
 {
-    puts("OSResumeThread is a stub");
+    PB_STUB_LOG("OSResumeThread is a stub");
     return 0;
 }
 
 void OSSetCurrentContext(OSContext *context)
 {
-    puts("OSSetCurrentContext is a stub");
+    PB_STUB_LOG("OSSetCurrentContext is a stub");
 }
 
 void OSSetStringTable(void *stringTable)
 {
-    puts("OSSetStringTable is a stub");
+    PB_STUB_LOG("OSSetStringTable is a stub");
 }
 
 s32 OSSuspendThread(OSThread *thread)
 {
-    puts("OSSuspendThread is a stub");
+    PB_STUB_LOG("OSSuspendThread is a stub");
     return 0;
 }
 
 BOOL OSUnlink(OSModuleInfo *oldModule)
 {
-    puts("OSUnlink is a stub");
+    PB_STUB_LOG("OSUnlink is a stub");
     return FALSE;
 }
 
 void OSWakeupThread(OSThreadQueue *queue)
 {
-    puts("OSWakeupThread is a stub");
+    PB_STUB_LOG("OSWakeupThread is a stub");
 }
 
 void PPCHalt()
 {
-    puts("PPCHalt is a stub");
+#ifdef __XSDK__
+    partyboard_log_line("[PB] PPCHalt: halting title");
+    partyboard_stop_all_rumble();
+    for (;;) {
+        xsdk_thread_sleep(1000);
+    }
+#else
+    PB_STUB_LOG("PPCHalt is a stub");
+#endif
 }
 
 void SoundChoID(int a, int b)
 {
-    puts("SoundChoID is a stub");
+    PB_STUB_LOG("SoundChoID is a stub");
 }
 
 void SoundPan(int a, int b, int c)
 {
-    puts("SoundPan is a stub");
+    PB_STUB_LOG("SoundPan is a stub");
 }
 
 void SoundPitch(u16 a, int b)
 {
-    puts("SoundPitch is a stub");
+    PB_STUB_LOG("SoundPitch is a stub");
 }
 
 void SoundRevID(int a, int b)
 {
-    puts("SoundRevID is a stub");
+    PB_STUB_LOG("SoundRevID is a stub");
 }
 
 u32 VIGetRetraceCount()
 {
+#ifdef __XSDK__
+    return (u32)(OSGetTime() / (OS_TIMER_CLOCK / 60));
+#else
     // puts("VIGetRetraceCount is a stub");
     return 0; // TODO this might be important
+#endif
 }
 
 u32 VIGetNextField()
 {
-    puts("VIGetNextField is a stub");
+    PB_STUB_LOG("VIGetNextField is a stub");
     return 0;
 }
 
 void VISetBlack(BOOL black)
 {
-    puts("VISetBlack is a stub");
+    PB_STUB_LOG("VISetBlack is a stub");
 }
 
 void VISetNextFrameBuffer(void *fb)
@@ -305,31 +333,31 @@ if (sVIRetraceCallback)
 
 void __GXSetSUTexSize()
 {
-    puts("__GXSetSUTexSize is a stub");
+    PB_STUB_LOG("__GXSetSUTexSize is a stub");
 }
 
 u32 __OSGetDIConfig()
 {
-    puts("__OSGetDIConfig is a stub");
+    PB_STUB_LOG("__OSGetDIConfig is a stub");
     return 0;
 }
 
 __OSInterruptHandler __OSSetInterruptHandler(__OSInterrupt interrupt, __OSInterruptHandler handler)
 {
-    puts("__OSSetInterruptHandler is a stub");
+    PB_STUB_LOG("__OSSetInterruptHandler is a stub");
     return 0;
 }
 
 OSInterruptMask __OSUnmaskInterrupts(OSInterruptMask mask)
 {
-    puts("__OSUnmaskInterrupts is a stub");
+    PB_STUB_LOG("__OSUnmaskInterrupts is a stub");
     return 0;
 }
 
 void SISetSamplingRate(u32 msec)
 {
     // Maybe we could include SI later
-    puts("SISetSamplingRate is a stub");
+    PB_STUB_LOG("SISetSamplingRate is a stub");
 }
 
 VIRetraceCallback VISetPostRetraceCallback(VIRetraceCallback callback)
@@ -399,7 +427,7 @@ void GXSetDrawSync(u16 token)
 #ifndef __XSDK__
 GXDrawSyncCallback GXSetDrawSyncCallback(GXDrawSyncCallback cb)
 {
-    puts("GXSetDrawSyncCallback is a stub");
+    PB_STUB_LOG("GXSetDrawSyncCallback is a stub");
     // TODO
     return cb;
 }
@@ -412,7 +440,7 @@ void PPCSync(void)
 
 void GXUnknownu16(const u16 x)
 {
-    puts("GXUnknownu16 is a stub");
+    PB_STUB_LOG("GXUnknownu16 is a stub");
 }
 
 #ifndef __XSDK__
@@ -429,65 +457,6 @@ void GXResetWriteGatherPipe(void)
 
 // Hudson
 void HuDvdErrDispInit(GXRenderModeObj *rmode, void *xfb1, void *xfb2) { }
-
-void msmSysRegularProc(void)
-{
-}
-
-void msmMusFdoutEnd(void)
-{
-}
-
-int msmMusPlay(int musId, MSM_MUSPARAM *musParam)
-{
-    // TODO
-    return 0;
-}
-
-s32 msmMusGetStatus(int musNo)
-{
-    // TODO
-    return 0;
-}
-
-s32 msmStreamGetStatus(int streamNo)
-{
-    // TODO
-    return 0;
-}
-
-s32 msmSeSetParam(int seNo, MSM_SEPARAM* param)
-{
-    return 0;
-}
-
-s32 msmMusSetParam(s32 arg0, MSM_MUSPARAM* arg1)
-{
-    return 0;
-}
-
-void msmMusSetMasterVolume(s32 vol)
-{
-}
-
-s32 msmSysGetOutputMode(void)
-{
-    return 0;
-}
-
-s32 msmSeSetListener(Vec* pos, Vec* heading, float sndDist, float sndSpeed, MSM_SELISTENER* listener)
-{
-    return 0;
-}
-
-void msmSeStopAll(BOOL checkGrp, s32 speed)
-{
-}
-
-BOOL msmSysSetOutputMode(SND_OUTPUTMODE mode)
-{
-    return TRUE;
-}
 
 void OSSetSoundMode(u32 mode)
 {

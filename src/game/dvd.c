@@ -4,6 +4,10 @@
 #include "dolphin/dvd.h"
 #include "dolphin/os.h"
 
+#ifdef __XSDK__
+#include <xsdk/thread.h>
+#endif
+
 
 static DVDDiskID correctDiskID = {
     { 'M', 'P', 'G', 'C' }, //gameName
@@ -15,7 +19,7 @@ static DVDDiskID correctDiskID = {
 };
 
 
-static int CallBackStatus;
+static volatile int CallBackStatus;
 static s32 beforeDvdStatus;
 
 static void HuDVDReadAsyncCallBack(s32 result, DVDFileInfo* fileInfo)
@@ -53,6 +57,9 @@ static void *HuDvdDataReadWait(DVDFileInfo *file, int heap, int mode, int num, D
     if(!async) {
         while(!CallBackStatus) {
             HuDvdErrorWatch();
+#ifdef __XSDK__
+            xsdk_thread_sleep(1);
+#endif
         }
         HuDvdErrorWatch();
     }
@@ -65,7 +72,8 @@ void *HuDvdDataRead(char *path)
     DVDFileInfo file;
     void *data = NULL;
     if(!DVDOpen(path, &file)) {
-        OSPanic("dvd.c", 146, "dvd.c: File Open Error");
+        OSReport("PB-DVD HuDvdDataRead: '%s'\n", path);
+        OSPanic("dvd.c", 146, "dvd.c: File Open Error '%s'", path);
     } else {
         data = HuDvdDataReadWait(&file, HEAP_DVD, 0, 0, HuDVDReadAsyncCallBack, FALSE);
         DVDClose(&file);
@@ -86,7 +94,8 @@ void **HuDvdDataReadMulti(char **paths)
     file_ptrs = HuMemDirectMalloc(0, count*sizeof(void *));
     for(i=0; i<count; i++) {
         if(!DVDOpen(paths[i], &file)) {
-            OSPanic("dvd.c", 183, "dvd.c: File Open Error");
+            OSReport("PB-DVD HuDvdDataReadMulti: '%s' (index %d)\n", paths[i], i);
+            OSPanic("dvd.c", 183, "dvd.c: File Open Error '%s' (index %d)", paths[i], i);
             return NULL;
         } else {
             file_ptrs[i] = HuDvdDataReadWait(&file, HEAP_DVD, 0, 0, HuDVDReadAsyncCallBack, FALSE);
@@ -101,7 +110,8 @@ void *HuDvdDataReadDirect(char *path, HeapID heap)
     DVDFileInfo file;
     void *data = NULL;
     if(!DVDOpen(path, &file)) {
-        OSPanic("dvd.c", 202, "dvd.c: File Open Error");
+        OSReport("PB-DVD HuDvdDataReadDirect: '%s'\n", path);
+        OSPanic("dvd.c", 202, "dvd.c: File Open Error '%s'", path);
     } else {
         data = HuDvdDataReadWait(&file, heap, 2, 0, HuDVDReadAsyncCallBack, FALSE);
         DVDClose(&file);
@@ -114,7 +124,8 @@ void *HuDvdDataFastRead(s32 entrynum)
     DVDFileInfo file;
     void *data = NULL;
     if(!DVDFastOpen(entrynum, &file)) {
-        OSPanic("dvd.c", 243, "dvd.c: File Open Error");
+        OSReport("PB-DVD HuDvdDataFastRead: entrynum %d\n", (int)entrynum);
+        OSPanic("dvd.c", 243, "dvd.c: File Open Error entrynum %d", (int)entrynum);
     } else {
         data = HuDvdDataReadWait(&file, HEAP_DVD, 0, 0, HuDVDReadAsyncCallBack, FALSE);
         DVDClose(&file);
@@ -128,7 +139,8 @@ void *HuDvdDataFastReadNum(s32 entrynum, s32 num)
     void *data = NULL;
     if(!DVDFastOpen(entrynum, &file)) {
         (void)num;
-        OSPanic("dvd.c", 258, "dvd.c: File Open Error");
+        OSReport("PB-DVD HuDvdDataFastReadNum: entrynum %d\n", (int)entrynum);
+        OSPanic("dvd.c", 258, "dvd.c: File Open Error entrynum %d", (int)entrynum);
     } else {
         data = HuDvdDataReadWait(&file, HEAP_DVD, 1, num, HuDVDReadAsyncCallBack, FALSE);
         DVDClose(&file);
@@ -141,7 +153,8 @@ void *HuDvdDataFastReadAsync(s32 entrynum, HUDATASTAT *stat)
     DVDFileInfo file;
     void *data = NULL;
     if(!DVDFastOpen(entrynum, &stat->dvdFile)) {
-        OSPanic("dvd.c", 274, "dvd.c: File Open Error");
+        OSReport("PB-DVD HuDvdDataFastReadAsync: entrynum %d\n", (int)entrynum);
+        OSPanic("dvd.c", 274, "dvd.c: File Open Error entrynum %d", (int)entrynum);
     } else {
         data = HuDvdDataReadWait(&stat->dvdFile, HEAP_DVD, 0, 0, HuDataDirReadAsyncCallBack, TRUE);
     }
@@ -164,8 +177,7 @@ void HuDvdErrorWatch()
     beforeDvdStatus = status;
     switch(status+1) {
         case 0:
-            OSReport("DVD ERROR:Fatal error occurred\n***HALT***");
-            while(1);
+            OSPanic("dvd.c", 341, "DVD ERROR: Fatal error occurred");
             break;
             
         case 5:

@@ -7,6 +7,15 @@
 #include "game/object.h"
 #include "game/wipe.h"
 #include "game/gamework_data.h"
+#include "port/runtime.h"
+
+#ifdef __XSDK__
+#include <xsdk/thread.h>
+// Let the audio thread on the other thread of this core run instead of burning it in a tight spin.
+#define SNDGRP_WAIT_YIELD() xsdk_thread_sleep(1)
+#else
+#define SNDGRP_WAIT_YIELD() ((void)0)
+#endif
 
 #define HUMSMHEAP_SIZE 0x13FC00
 
@@ -58,7 +67,12 @@ void HuAudInit(void)
 
     if (result < 0) {
         OSReport("MSM(Sound Manager) Error:Error Code %d\n", result);
+#ifndef __XSDK__
         while (1);
+#else
+        partyboard_log_line("[PB] audio: MSM init failed (%d)", (int)result);
+        return;
+#endif
     }
     if (OSGetSoundMode() == OS_SOUND_MODE_MONO) {
         msmSysSetOutputMode(SND_OUTPUTMODE_MONO);
@@ -486,7 +500,9 @@ void HuAudDllSndGrpSet(u16 ovl) {
 #define SNDGRP_TIMEOUT 500
 
 #define SNDGRP_WAIT(tickStart) \
-    while((msmMusGetNumPlay(TRUE) != 0 || msmSeGetNumPlay(TRUE) != 0) && OSTicksToMilliseconds(OSGetTick()-(tickStart)) < SNDGRP_TIMEOUT)
+    while((msmMusGetNumPlay(TRUE) != 0 || msmSeGetNumPlay(TRUE) != 0) && OSTicksToMilliseconds(OSGetTick()-(tickStart)) < SNDGRP_TIMEOUT) { \
+        SNDGRP_WAIT_YIELD(); \
+    }
 
 
 void HuAudSndGrpSetSet(s16 grpSet) {
@@ -504,6 +520,9 @@ void HuAudSndGrpSetSet(s16 grpSet) {
         if (OSTicksToMilliseconds(OSGetTick() - tickStart) >= 500) {
             numPlay = msmSeGetNumPlay(1);
             OSReport("Timed Out! Mus %d:SE %d\n", msmMusGetNumPlay(TRUE), numPlay);
+#ifdef __XSDK__
+            partyboard_log_line("[PB] audio: SNDGRP timeout mus=%d se=%d", (int)msmMusGetNumPlay(TRUE), (int)numPlay);
+#endif
         }
         OSReport("GroupSet %d\n", grpSet);
         sndGroupBak = grpSet;

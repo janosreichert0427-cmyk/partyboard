@@ -8,7 +8,7 @@
 #include <stdio.h>
 #endif
 
-#ifdef BYTESWAPPING
+#if defined(BYTESWAPPING) || defined(OPTIMIZED_TEXTURE_LOADING)
 #include "game/memory.h"
 #include "port/byteswap.h"
 #endif
@@ -725,7 +725,7 @@ void ClusterAdjustObject(HSFDATA *model, HSFDATA *src_model)
 
 static void FileLoad(void *data)
 {
-#ifdef BYTESWAPPING
+#if defined(BYTESWAPPING) || defined(OPTIMIZED_TEXTURE_LOADING)
     s32 i;
 #endif
     fileptr = data;
@@ -759,7 +759,25 @@ static void FileLoad(void *data)
     NSymIndex = (void **)((uintptr_t)fileptr+head.symbol.ofs);
     StringTable = (char *)((uintptr_t)fileptr+head.string.ofs);
     ClusterTop = (HSFCLUSTER *)((uintptr_t)fileptr+head.cluster.ofs);
+#ifdef OPTIMIZED_TEXTURE_LOADING
+    // HSFATTRIBUTE carries cached GX texture objects, so its size no longer matches HsfAttribute32b;
+    // copy the attributes out of the file buffer (same endianness) and zero the cache fields.
+    AttributeTop = HuMemDirectMallocNum(HEAP_DATA, sizeof(HSFATTRIBUTE) * head.attribute.count, MEMORY_DEFAULT_NUM);
+    for (i = 0; i < head.attribute.count; i++) {
+        HsfAttribute32b *file_attribute_real = (HsfAttribute32b *)((uintptr_t)fileptr + head.attribute.ofs);
+        memcpy(&AttributeTop[i], &file_attribute_real[i], sizeof(HsfAttribute32b));
+        AttributeTop[i].tex_initialized = FALSE;
+        AttributeTop[i].tex8000_initialized = FALSE;
+        AttributeTop[i].tlut_initialized = FALSE;
+        AttributeTop[i].tlut8000_initialized = FALSE;
+        memset(&AttributeTop[i].tex_obj, 0, sizeof(AttributeTop[i].tex_obj));
+        memset(&AttributeTop[i].tex8000_obj, 0, sizeof(AttributeTop[i].tex8000_obj));
+        memset(&AttributeTop[i].tlut_obj, 0, sizeof(AttributeTop[i].tlut_obj));
+        memset(&AttributeTop[i].tlut8000_obj, 0, sizeof(AttributeTop[i].tlut8000_obj));
+    }
+#else
     AttributeTop = (HSFATTRIBUTE *)((uintptr_t)fileptr + head.attribute.ofs);
+#endif
     MaterialTop = (HSFMATERIAL *)((uintptr_t)fileptr + head.material.ofs);
 #endif
 }
@@ -900,7 +918,7 @@ static void AttributeLoad(void)
     HSFATTRIBUTE *temp_attr;
     s32 i;
     if(head.attribute.count) {
-#ifdef BYTESWAPPING
+#if defined(BYTESWAPPING) || defined(OPTIMIZED_TEXTURE_LOADING)
         temp_attr = file_attr = AttributeTop;
 #else
         temp_attr = file_attr = (HSFATTRIBUTE *)((u32)fileptr+head.attribute.ofs);

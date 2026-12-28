@@ -102,10 +102,15 @@ void ObjectSetup(void)
  static void BootInitForSkippedSequence(void)
  {
      if (!SystemInitF) {
+         void *group_samp;
          CharInit();
          HuWindowInit();
          MGSeqInit();
          HuWinInit(1);
+         // load sound group when a skip happens, othewise bgms are silent
+         group_samp = HuMemDirectMalloc(HEAP_DATA, msmSysGetSampSize(0));
+         msmSysLoadGroup(0, group_samp, 0);
+         HuMemDirectFree(group_samp);
          HuAudSndGrpSetSet(0);
          SystemInitF = TRUE;
      }
@@ -171,7 +176,7 @@ void ObjectSetup(void)
      }
 #endif
      group = HuSprGrpCreate(2);
-#if defined(__MWERKS__) || defined(BYTESWAPPING)
+#if defined(__MWERKS__) || defined(BYTESWAPPING) || defined(__XSDK__)
      data = HuSprAnimRead(NintendoDataDecode());
      sprite_nintendo = HuSprCreate(data, 0, 0);
      HuSprGrpMemberSet(group, 0, sprite_nintendo);
@@ -270,17 +275,11 @@ void ObjectSetup(void)
              HuPrcVSleep();
          }
          if (!SystemInitF) {
-#ifdef __MWERKS__
-             // TODO PC
              void *group_samp;
-#endif
              tick_prev = OSGetTick();
-#ifdef __MWERKS__
-             // TODO PC
              group_samp = HuMemDirectMalloc(HEAP_DATA, msmSysGetSampSize(0));
              msmSysLoadGroup(0, group_samp, 0);
              HuMemDirectFree(group_samp);
-#endif
              while (OSTicksToMilliseconds(OSGetTick() - tick_prev) < 3000) {
                 HuPrcVSleep();
              }
@@ -746,12 +745,9 @@ void ObjectSetup(void)
      Hu3DModelAttrReset(titleMdlId[1], HU3D_ATTR_DISPOFF);
      HuSprAttrReset(bootGrpId, 0, HUSPR_ATTR_DISPOFF);
      HuSprAttrReset(bootGrpId, 1, HUSPR_ATTR_DISPOFF);
-#ifdef __MWERKS__
-     // TODO PC
      OSReport(">>>>>>>>MSM_SE_SEL_01 %d\n", msmSeGetEntryID(2092, seNo));
      OSReport(">>>>>>>>SE Num %d\n", msmSeGetNumPlay(0));
      HuAudSStreamPlay(20);
-#endif
      WipeCreate(WIPE_MODE_IN, WIPE_TYPE_NORMAL, 30);
      while (WipeStatGet()) {
          HuPrcVSleep();
@@ -1079,7 +1075,8 @@ void ObjectSetup(void)
 
  void *NintendoDataDecode(void)
  {
-     u32 *src = (u32 *)nintendoData;
+     u32 *base = (u32 *)nintendoData;
+     u32 *src = base;
 
      u32 size = *src++;
      void *dst;
@@ -1100,7 +1097,7 @@ void ObjectSetup(void)
          HuDecodeData(src, dst, size, decode_type);
      }
 #ifdef TARGET_PC
-     HuMemDirectFree(src);
+     HuMemDirectFree(base);
 #endif
      return dst;
  }

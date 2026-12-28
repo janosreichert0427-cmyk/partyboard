@@ -133,7 +133,9 @@ void main(void)
                 break;
             }
             if (event->type == AURORA_SDL_EVENT) {
+#ifndef __XSDK__
                 ui_handle_sdl_event(&event->sdl);
+#endif
                 if (partyboard_settings_enableTurboKeybind()) {
                     if (event->sdl.type == SDL_EVENT_KEY_DOWN) {
                         if (event->sdl.key.scancode == SDL_SCANCODE_TAB) {
@@ -196,7 +198,9 @@ void main(void)
         GlobalCounter++;
 
 #ifdef TARGET_PC
+#ifndef __XSDK__
         ui_update();
+#endif
         aurora_end_frame();
         if (!disableFrameLimiter) {
             frame_limiter();

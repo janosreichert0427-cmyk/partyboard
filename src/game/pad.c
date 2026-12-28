@@ -1,6 +1,7 @@
 #include "dolphin.h"
 #include "game/msm.h"
 #include "game/pad.h"
+#include "port/runtime.h"
 
 #ifndef __MWERKS__
 #include <stdlib.h>
@@ -170,6 +171,10 @@ static void PadReadVSync(u32 retraceCount)
             padStatErrOld[i] = curr_status->err;
             if(curr_status->err != PAD_ERR_NONE) {
                 _PadErr[i] = curr_status->err;
+                if(rumble->duration) {
+                    rumble->duration = 0;
+                    PADControlMotor(i, PAD_MOTOR_STOP_HARD);
+                }
                 if(curr_status->err != PAD_ERR_TRANSFER && curr_status->err != PAD_ERR_NOT_READY) {
                     chan |= chanTbl[i];
                 }
@@ -204,11 +209,14 @@ static void PadReadVSync(u32 retraceCount)
                 _PadTrigR[i] = curr_status->triggerRight;
                 _PadErr[i] = curr_status->err;
                 if(rumble->duration) {
-                    s16 time = rumble->time%(rumble->off+rumble->on);
-                    if(time == 0) {
+                    s16 cycle = rumble->off+rumble->on;
+                    if(cycle <= 0) {
                         PADControlMotor(i, PAD_MOTOR_RUMBLE);
                     } else {
-                        if(time == rumble->off) {
+                        s16 time = rumble->time%cycle;
+                        if(time == 0) {
+                            PADControlMotor(i, PAD_MOTOR_RUMBLE);
+                        } else if(time == rumble->off) {
                             PADControlMotor(i, PAD_MOTOR_STOP);
                         }
                     }
@@ -226,6 +234,9 @@ static void PadReadVSync(u32 retraceCount)
     }
     msmSysRegularProc();
     VCounter++;
+#ifdef __XSDK__
+    partyboard_pad_vsync_tick();
+#endif
 }
 
 static void PadADConv(s16 pad, PADStatus *status)
@@ -275,6 +286,9 @@ static void PadADConv(s16 pad, PADStatus *status)
 
 void HuPadRumbleSet(s16 pad, s16 duration, s16 off, s16 on)
 {
+    if(pad < 0 || pad >= 4) {
+        return;
+    }
     PadRumble *rumble = &rumbleData[pad];
     if(_PadErr[pad] == PAD_ERR_NONE) {
         rumble->duration = duration;
@@ -286,11 +300,12 @@ void HuPadRumbleSet(s16 pad, s16 duration, s16 off, s16 on)
 
 void HuPadRumbleStop(s16 pad)
 {
-    PadRumble *rumble = &rumbleData[pad];
-    if(_PadErr[pad] == PAD_ERR_NONE) {
-        rumble->duration = 0;
-        PADControlMotor(pad, PAD_MOTOR_STOP_HARD);
+    if(pad < 0 || pad >= 4) {
+        return;
     }
+    PadRumble *rumble = &rumbleData[pad];
+    rumble->duration = 0;
+    PADControlMotor(pad, PAD_MOTOR_STOP_HARD);
 }
 
 void HuPadRumbleAllStop(void)
@@ -298,9 +313,7 @@ void HuPadRumbleAllStop(void)
     int i;
     for(i=0; i<4; i++) {
         rumbleData[i].duration = 0;
-        if(_PadErr[i] == PAD_ERR_NONE) {
-            PADControlMotor(i, PAD_MOTOR_STOP_HARD);
-        }
+        PADControlMotor(i, PAD_MOTOR_STOP_HARD);
     }
 }
 

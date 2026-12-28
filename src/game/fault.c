@@ -1,4 +1,5 @@
 #include "game/fault.h"
+#include <port/runtime.h>
 #include <stdarg.h>
 #include <stdio.h>
 
@@ -48,30 +49,29 @@ static void XFB_CR(s32 value, s32* arg1, s32* arg2);
 
 void OSPanic(const char* file, int line, const char* msg, ...) {
     static char* titleMes = "OSPanic encounterd:";
-    
-    va_list args;
-    s32 sp74;
-    s32 sp70;
     char buffer[1024];
-    s32 puts;
+    va_list args;
 
-    sp74 = x_start = 0x10;
-    sp70 = y_start = 0x20;
-    puts = XFB_puts((s8*)titleMes, sp74, sp70);
-    XFB_CR(puts + 1, &sp74, &sp70);
-    sprintf(buffer, "%s:%d", file, line);
-    puts = XFB_puts((s8*)buffer, sp74, sp70);
-    XFB_CR(puts, &sp74, &sp70);
     va_start(args, msg);
     vsnprintf(buffer, 0x400U, msg, args);
-#ifdef TARGET_PC
-    fputs(buffer, stderr);
-#endif
-    puts = XFB_puts((s8*)buffer, sp74, sp70);
-    XFB_CR(puts, &sp74, &sp70);
-    XFB_WriteBackCache();
-    PPCHalt();
     va_end(args);
+#ifdef TARGET_PC
+    partyboard_log_line("[PANIC] %s:%d: %s", file, line, buffer);
+#endif
+    if(XFB_putc != NULL && XFB_Geometry.width != 0) {
+        s32 sp74 = x_start = 0x10;
+        s32 sp70 = y_start = 0x20;
+        char loc[128];
+        s32 puts = XFB_puts((s8*)titleMes, sp74, sp70);
+        XFB_CR(puts + 1, &sp74, &sp70);
+        sprintf(loc, "%s:%d", file, line);
+        puts = XFB_puts((s8*)loc, sp74, sp70);
+        XFB_CR(puts, &sp74, &sp70);
+        puts = XFB_puts((s8*)buffer, sp74, sp70);
+        XFB_CR(puts, &sp74, &sp70);
+        XFB_WriteBackCache();
+    }
+    PPCHalt();
 }
 
 void HuFaultInitXfbDirectDraw(GXRenderModeObj *mode) {

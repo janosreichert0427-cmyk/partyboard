@@ -1,4 +1,4 @@
-#if defined(BYTESWAPPING) || !defined(TARGET_PC)
+#if defined(BYTESWAPPING) || !defined(TARGET_PC) || defined(__XSDK__)
 #define DATADIR_PREFIX "data"
 #else
 #define DATADIR_PREFIX "data_byteswapped"

@@ -271,6 +271,33 @@ ANIMDATA *HuSprAnimRead(void *data)
 #endif
     }
 #endif
+#if defined(OPTIMIZED_TEXTURE_LOADING) && !defined(BYTESWAPPING)
+    {
+        // ANIMBMP carries cached texture objects, so its size no longer matches the on-disk entry;
+        // copy the array out of the file buffer (same endianness) and zero the cache fields.
+        AnimBmpData32b *src_bmp = (AnimBmpData32b *)((uintptr_t)anim->bmp+(uintptr_t)data);
+        ANIMBMP *new_bmp = HuMemDirectMalloc(HEAP_DATA, anim->bmpNum * sizeof(ANIMBMP));
+        int j;
+        for(i=0; i<anim->bmpNum; i++) {
+            new_bmp[i].pixSize = src_bmp[i].pixSize;
+            new_bmp[i].dataFmt = src_bmp[i].dataFmt;
+            new_bmp[i].palNum = src_bmp[i].palNum;
+            new_bmp[i].sizeX = src_bmp[i].sizeX;
+            new_bmp[i].sizeY = src_bmp[i].sizeY;
+            new_bmp[i].dataSize = src_bmp[i].dataSize;
+            new_bmp[i].palData = (void *)(uintptr_t)src_bmp[i].palData;
+            new_bmp[i].data = (void *)(uintptr_t)src_bmp[i].data;
+            for (j = 0; j < sizeof(new_bmp[0].texData) / sizeof(new_bmp[0].texData[0]); j++) {
+                AnimTexData *tex = &new_bmp[i].texData[j];
+                tex->tex_initialized = FALSE;
+                tex->tlut_initialized = FALSE;
+                memset(&tex->tex_obj, 0, sizeof(tex->tex_obj));
+                memset(&tex->tlut_obj, 0, sizeof(tex->tlut_obj));
+            }
+        }
+        bmp = new_bmp;
+    }
+#endif
     anim->bmp = bmp;
     for(i=0; i<anim->bankNum; i++, bank++) {
         bank->frame = (ANIMFRAME *)((uintptr_t)bank->frame+(uintptr_t)data);
@@ -462,7 +489,7 @@ void HuSprAnimKill(ANIMDATA *anim)
 #ifdef OPTIMIZED_TEXTURE_LOADING
         int i;
         int j;
-        for(i=0; i<anim->bmpNum; i++) {
+        for(i=0; i<(anim->bmpNum & ANIM_BMP_NUM_MASK); i++) {
             for (j = 0; j < sizeof(anim->bmp[0].texData) / sizeof(anim->bmp[0].texData[0]); j++) {
                 AnimTexData *tex = &anim->bmp[i].texData[j];
                 if (tex->tex_initialized) {
@@ -478,6 +505,10 @@ void HuSprAnimKill(ANIMDATA *anim)
         HuMemDirectFree(anim->bank);
         HuMemDirectFree(anim->pat);
         HuMemDirectFree(anim->bmp);
+#elif defined(OPTIMIZED_TEXTURE_LOADING)
+        if(!(anim->bmpNum & ANIM_BMP_ALLOC)) {
+            HuMemDirectFree(anim->bmp);
+        }
 #endif
         HuMemDirectFree(anim);
     }

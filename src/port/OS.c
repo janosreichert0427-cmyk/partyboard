@@ -9,7 +9,9 @@ u8 LC_CACHE_BASE[4096];
 
 u32 OSGetConsoleSimulatedMemSize(void)
 {
+#ifndef __XSDK__
     puts("OSGetSimulatedMemSize is a stub");
+#endif
     return 60000000;
 }
 

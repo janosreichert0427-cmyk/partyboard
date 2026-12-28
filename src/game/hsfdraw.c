@@ -1886,6 +1886,11 @@ static void LoadTexture(HU3DMODEL *modelP, HSFBITMAP *bmpPtr, HSFATTRIBUTE *attr
             texId &= 0x7FFF;
             TL32F = 1;
             break;
+        default:
+            if (!attrP->tex_initialized) {
+                GXInitTexObj(tex_obj, bmpPtr->data, var_r27, var_r26, GX_TF_I8, var_r22, var_r21, var_r20);
+            }
+            break;
     }
     if ((modelP->attr & HU3D_ATTR_TEX_NEAR) || (attrP->flag & 0x40)) {
         GXInitTexObjLOD(tex_obj, GX_NEAR, GX_NEAR, 0.0f, 0.0f, 0.0f, GX_FALSE, GX_FALSE, GX_ANISO_1);

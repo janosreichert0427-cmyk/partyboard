@@ -29,6 +29,27 @@ Version Completion:
 - Extract the .zip file
 - Launch partyboard or partyboard.exe depending on your platform.
 
+## Xbox 360 (Alpha 1.0)
+
+A homebrew Xbox 360 build is included (`partyboard.xex`, built with xsdk + Aurora + vulkan4xenon).
+
+Requirements:
+- Xbox 360 with homebrew support (RGH/JTAG; launch through Aurora or Freestyle Dash).
+- A FAT32 USB drive (or HDD folder used as the `game:` device).
+- Your own legally dumped *Mario Party 4* USA disc image (disc ID `GMPE01`), named `mp4.iso`.
+
+Installation:
+1. Copy `partyboard.xex` and `mp4.iso` into the **same folder** on the drive (for example `Usb0:\build-xsdk\`).
+2. Launch `partyboard.xex` from Aurora/FSD.
+3. Saves and settings are stored in `game:\MarioPartyRD\Party Board\`; the log is `game:\partyboard.log`. The `res/` folder is not needed on Xbox.
+4. The first launch compiles shaders and is slower; later launches use the shader cache in `game:\Party Board\shaders`.
+
+Xbox 360 controller mapping: A = A, B = X, X = B, Y = Y, left stick = control stick, right stick = C-stick, D-pad = D-pad, Start = Start/Pause, LT = L, RT = R, RB = Z.
+
+If something goes wrong, attach `game:\partyboard.log` (it contains `[PB]`, `[PANIC]`, `[PB] audio:` and `[PB] watchdog:` lines) to an issue.
+
+See [RELEASE_NOTES_ALPHA_1.0.md](RELEASE_NOTES_ALPHA_1.0.md) for the Alpha 1.0 changelog.
+
 # Building
 
 If you'd like to build Party Board from source, please read the [build instructions](building.md).

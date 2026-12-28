@@ -3,6 +3,10 @@
 #include "game/process.h"
 #include "dolphin/dvd.h"
 
+#ifdef __XSDK__
+#include <xsdk/thread.h>
+#endif
+
 #ifdef BYTESWAPPING
 #include "port/byteswap.h"
 #endif
@@ -284,6 +288,9 @@ BOOL HuDataGetAsyncStat(s32 statId)
     if(statId == STAT_ID_ARAM) {
         return HuARDMACheck() == 0;
     } else {
+        if(statId < 0 || statId >= DATA_MAX_READSTAT) {
+            return TRUE;
+        }
         return ReadDataStat[statId].status == 0;
     }
 }
@@ -594,6 +601,11 @@ static s32 HuDataDVDdirDirectRead(DVDFileInfo *fileInfo, void *dest, s32 len, s3
 		if(shortAccessSleep) {
 			HuPrcVSleep();
 		}
+#ifdef __XSDK__
+		else {
+			xsdk_thread_sleep(1);
+		}
+#endif
 	}
 	return result;
 }

@@ -91,7 +91,7 @@ void Hu3DInit(void) {
         layerNum[i] = 0;
         layerHook[i] = 0;
     }
-#if defined(__MWERKS__) || defined(BYTESWAPPING)
+#if defined(__MWERKS__) || defined(BYTESWAPPING) || defined(__XSDK__)
     reflectAnim[0] = HuSprAnimRead(refMapData0);
     reflectAnim[1] = HuSprAnimRead(refMapData1);
     reflectAnim[2] = HuSprAnimRead(refMapData2);
@@ -340,7 +340,7 @@ void Hu3DAllKill(void) {
     if(reflectAnim[0] != (ANIMDATA *)refMapData0) {
         HuMemDirectFree(reflectAnim[0]);
     }
-#ifdef TARGET_PC
+#if defined(TARGET_PC) && !defined(__XSDK__)
     void *dvd_data = HuDvdDataRead(DATADIR_PREFIX"/refMapData0.anm");
     reflectAnim[0] = HuSprAnimRead(dvd_data);
 #else
@@ -1903,7 +1903,7 @@ void Hu3DReflectMapSet(ANIMDATA* arg0) {
     if (reflectAnim[0] != (ANIMDATA*) refMapData0) {
         HuMemDirectFree(reflectAnim[0]);
     }
-#ifdef TARGET_PC
+#if defined(TARGET_PC) && !defined(__XSDK__)
     void *dvd_data = HuDvdDataRead(DATADIR_PREFIX"/refMapData0.anm");
     reflectAnim[0] = HuSprAnimRead(dvd_data);
 #else

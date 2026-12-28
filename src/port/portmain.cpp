@@ -18,17 +18,22 @@
 #include <dolphin/pad.h>
 #include <dolphin/vi.h>
 #include <game/disp.h>
+#include <port/audio.h>
 #include <port/config.hpp>
 #include <port/dolassets.h>
 #include <port/main.h>
 #include <port/settings.h>
 #include <port/port_version.h>
+#include <port/runtime.h>
 
 #include <aurora/dvd.h>
 #include <aurora/lib/logging.hpp>
 #include <game/card.h>
 #include <stdio.h>
 #include <stdlib.h>
+#ifdef __XSDK__
+#include <unistd.h>
+#endif
 
 extern "C" int game_main();
 
@@ -118,8 +123,23 @@ void aurora_log_callback(AuroraLogLevel level, const char* module, const char *m
             out = stderr;
             break;
     }
+#ifdef __XSDK__
+    // One write call per line: newlib's fprintf() emits every literal and conversion as its own write, and the
+    // console log keeps only the writes that completed when the title halts, which cuts the line it halted on.
+    // 511 bytes is the size of one chunk of the xsdk log writer.
+    char line[512];
+    const int formatted = snprintf(line, sizeof(line), "[%s | %s] %.*s\n", levelStr, module,
+                                   static_cast<int>(len), message);
+    if (formatted > 0) {
+        const size_t length = static_cast<size_t>(formatted) < sizeof(line) ? static_cast<size_t>(formatted)
+                                                                            : sizeof(line) - 1;
+        (void)write(level == LOG_ERROR || level == LOG_FATAL ? STDERR_FILENO : STDOUT_FILENO, line, length);
+    }
+#else
     fprintf(out, "[%s | %s] %s\n", levelStr, module, message);
+#endif
     if (level == LOG_FATAL) {
+        partyboard_stop_all_rumble();
         fflush(out);
         abort();
     }
@@ -301,6 +321,11 @@ static std::filesystem::path calculate_config_path() {
 }
 
 static void EnsureInitialPipelineCache(const std::filesystem::path& configDir) {
+#ifdef __XSDK__
+    // No bundled seed ships with the Xbox build and sqlite has no writable VFS there.
+    (void)configDir;
+    return;
+#endif
     if (configDir.empty()) {
         return;
     }
@@ -380,6 +405,8 @@ extern "C" int port_main(int argc, char* argv[]) {
     }
     mainCalled = true;
 
+    partyboard_start_watchdog();
+
     partyboard::registerSettings();
     partyboard::config::FinishRegistration();
 
@@ -399,8 +426,14 @@ extern "C" int port_main(int argc, char* argv[]) {
         config.startFullscreen = partyboard::getSettings().video.enableFullscreen;
         config.windowPosX = -1;
         config.windowPosY = -1;
+#ifdef __XSDK__
+        // The Xbox framebuffer is the 1280x720 EFB; a 1280x960 window would only be clamped to it.
+        config.windowWidth = 1280;
+        config.windowHeight = 720;
+#else
         config.windowWidth = HU_FB_WIDTH * 2;
         config.windowHeight = HU_FB_HEIGHT * 2;
+#endif
         config.desiredBackend = ResolveDesiredBackend();
         config.logCallback = &aurora_log_callback;
         config.mem1Size = 64 * 1024 * 1024;
@@ -442,14 +475,18 @@ extern "C" int port_main(int argc, char* argv[]) {
 #ifdef PARTY_BOARD_DISCORD
         partyboard::discord::shutdown();
 #endif
+#ifndef __XSDK__
         partyboard::ui::shutdown();
+#endif
         aurora_shutdown();
         return 0;
     }
 
+#ifndef __XSDK__
     partyboard::ui::initialize();
     partyboard::ui::push_document(std::make_unique<partyboard::ui::Overlay>(), true, true);
     partyboard::ui::push_document(std::make_unique<partyboard::ui::MenuBar>(), false);
+#endif
 
     // Invalidate a bad saved isoPath so that Party Board can't get blocked from starting up.
     // This is only a metadata check; full hash verification is handled by the prelaunch UI.
@@ -497,7 +534,9 @@ extern "C" int port_main(int argc, char* argv[]) {
 #ifdef PARTY_BOARD_DISCORD
             partyboard::discord::shutdown();
 #endif
+#ifndef __XSDK__
             partyboard::ui::shutdown();
+#endif
             aurora_shutdown();
             return 0;
         }
@@ -545,6 +584,8 @@ extern "C" int port_main(int argc, char* argv[]) {
 
     game_main();
 
+    partyboard_audio_shutdown();
+
     // partyboard::MoviePlayerShutdown();
 
     fflush(stdout);
@@ -556,7 +597,9 @@ extern "C" int port_main(int argc, char* argv[]) {
 #ifdef PARTY_BOARD_DISCORD
     partyboard::discord::shutdown();
 #endif
+#ifndef __XSDK__
     partyboard::ui::shutdown();
+#endif
     aurora_shutdown();
 
     return 0;

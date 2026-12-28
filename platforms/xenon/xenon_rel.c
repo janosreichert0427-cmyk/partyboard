@@ -1,5 +1,6 @@
 #include <stdlib.h>
 #include <string.h>
+#include <port/runtime.h>
 
 #define REL(n) extern void n##_ObjectSetup(void); \
     extern char __start_rel_data_##n[] __attribute__((weak)), __stop_rel_data_##n[] __attribute__((weak)), \
@@ -30,7 +31,9 @@ void (*xenon_rel_load(const char *file))(void)
             memcpy(r->saved, r->d, n);
         }
         if (r->be > r->b) memset(r->b, 0, r->be - r->b);
+        partyboard_log_line("[PB] REL %s", r->name);
         return r->setup;
     }
+    partyboard_log_line("[PB] REL unknown %s", base);
     return NULL;
 }
