@@ -286,26 +286,17 @@ static void PadADConv(s16 pad, PADStatus *status)
 
 void HuPadRumbleSet(s16 pad, s16 duration, s16 off, s16 on)
 {
-    if(pad < 0 || pad >= 4) {
-        return;
-    }
-    PadRumble *rumble = &rumbleData[pad];
-    if(_PadErr[pad] == PAD_ERR_NONE) {
-        rumble->duration = duration;
-        rumble->off = off;
-        rumble->on = on;
-        rumble->time = 0;
-    }
+    (void)pad;
+    (void)duration;
+    (void)off;
+    (void)on;
 }
 
 void HuPadRumbleStop(s16 pad)
 {
-    if(pad < 0 || pad >= 4) {
-        return;
+    if(pad >= 0 && pad < 4) {
+        rumbleData[pad].duration = 0;
     }
-    PadRumble *rumble = &rumbleData[pad];
-    rumble->duration = 0;
-    PADControlMotor(pad, PAD_MOTOR_STOP_HARD);
 }
 
 void HuPadRumbleAllStop(void)
@@ -313,7 +304,6 @@ void HuPadRumbleAllStop(void)
     int i;
     for(i=0; i<4; i++) {
         rumbleData[i].duration = 0;
-        PADControlMotor(i, PAD_MOTOR_STOP_HARD);
     }
 }
 

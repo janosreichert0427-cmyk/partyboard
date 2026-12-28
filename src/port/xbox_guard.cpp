@@ -1,6 +1,8 @@
+#include <port/audio.h>
 #include <port/runtime.h>
 
 #include <atomic>
+#include <chrono>
 #include <cstdarg>
 #include <cstdint>
 #include <cstdio>
@@ -71,26 +73,49 @@ void partyboard_start_watchdog(void) {
     }
     xsdk_on_terminate(on_terminate);
     std::thread([] {
-        (void)xsdk_thread_move(1);
+        (void)xsdk_thread_move(5);
+        using namespace std::chrono;
         uint32_t last = sVsyncTicks.load(std::memory_order_relaxed);
         unsigned stale = 0;
+        unsigned statTicks = 0;
         bool stalled = false;
+        time_point<steady_clock> stallStart{};
+        time_point<steady_clock> lastStallLog{};
         for (;;) {
             xsdk_thread_sleep(100);
+            if (++statTicks >= 50) {
+                statTicks = 0;
+                partyboard_audio_log_stats("5s");
+            }
+            const auto nowTime = steady_clock::now();
             const uint32_t now = sVsyncTicks.load(std::memory_order_relaxed);
             if (now != last) {
                 last = now;
                 stale = 0;
                 if (stalled) {
                     stalled = false;
-                    partyboard_log_line("[PB] watchdog: vsync resumed");
+                    const auto ms = duration_cast<milliseconds>(nowTime - stallStart).count();
+                    partyboard_log_line("[PB] watchdog: vsync resumed after %u ms", static_cast<unsigned>(ms));
+                    partyboard_audio_log_stats("resume");
                 }
-            } else if (++stale >= 20) {
-                if (!stalled) {
-                    stalled = true;
-                    partyboard_log_line("[PB] watchdog: no vsync for 2 s, stopping rumble");
-                }
-                partyboard_stop_all_rumble();
+                continue;
+            }
+            if (++stale < 20) {
+                continue;
+            }
+            // Stop the motors before anything can block on the log file.
+            partyboard_stop_all_rumble();
+            if (!stalled) {
+                stalled = true;
+                stallStart = nowTime - seconds(2);
+                lastStallLog = nowTime;
+                partyboard_log_line("[PB] watchdog: no vsync for 2 s, stopping rumble");
+                partyboard_audio_log_stats("stalled");
+            } else if (nowTime - lastStallLog >= seconds(2)) {
+                lastStallLog = nowTime;
+                const auto ms = duration_cast<milliseconds>(nowTime - stallStart).count();
+                partyboard_log_line("[PB] watchdog: still stalled for %u ms", static_cast<unsigned>(ms));
+                partyboard_audio_log_stats("still stalled");
             }
         }
     }).detach();

@@ -7,26 +7,26 @@ First public alpha of the homebrew **Party Board** port of *Mario Party 4* for X
 ## What's in Alpha 1.0
 
 **Stability**
-- Fatal errors (panic, DVD read failure, fatal Aurora log) now stop rumble, write a single clean `[PANIC] file:line: message` line to the log and halt cleanly instead of hanging with the motors latched.
+- Fatal errors (panic, DVD read failure, fatal Aurora log) now write a single clean `[PANIC] file:line: message` line to the log and halt cleanly instead of hanging.
 - DVD open failures now report the exact file path or entry number that went missing.
 - Fixed out-of-bounds access on invalid async data-read status handles.
 - Fixed an infinite spin in the DVD error watch.
 - Real 60 Hz retrace counter (derived from OS time) for init and soft-reset timing.
 
 **Audio**
+- **Board music crackle fixed.** The MusyX software synthesizer was using more CPU than the 5 ms audio cycle budget when many sequence voices played at once (for example, several characters together on one board space). Sample-rate conversion in the synth voices and the legacy aux effects was replaced with a fast linear interpolator, cutting the render cost well below real time so the board music plays cleanly. Minigame music uses streamed audio and was not affected.
 - MSM getters and status queries used by the game thread are now protected by the same lock as the audio renderer, fixing data races with the audio thread that could cause stuck/missing sounds or wrong results in music/SE/stream state.
-- The main thread now yields during synchronous DVD waits so the audio feeder on the second hardware thread of core 0 is not starved during level and minigame loads (a likely cause of crackles and dropouts).
-- Larger kernel audio queue (12 frames instead of 8) to absorb scheduling jitter.
-- Audio diagnostics: init failures and sound group timeouts are logged with `[PB] audio:` prefixes, and playback statistics are printed on shutdown.
+- The main thread now yields during synchronous DVD waits so the audio feeder on the second hardware thread of core 0 is not starved during level and minigame loads.
+- Larger kernel audio queue (16 frames) to absorb scheduling jitter.
+- Audio diagnostics: `[PB] audio:` lines report playback, underruns, lock waits, render time, clip count and active voice/effect counts every 5 seconds (and on shutdown/stall).
 
-**Rumble fix (motors never stopping)**
-- Rumble is stopped unconditionally on `HuPadRumbleStop` / `HuPadRumbleAllStop`, on controller error/disconnect, and when a pad is no longer readable.
-- A vsync watchdog checks the game's frame heartbeat every 100 ms; if the game has not completed a frame for 2 seconds, it zeros vibration on all four controller slots and logs `[PB] watchdog: no vsync for 2 s, stopping rumble` (and `resumed` when frames come back).
-- All four pads' vibration is cleared when the title is closed via the Xbox Guide (terminate callback), on soft reset, on `OSResetSystem`, on fatal log errors and in `PPCHalt`.
-- Fixed divide-by-zero in the rumble on/off cycle when both intervals are 0 and added pad index bounds checks.
+**Controller vibration removed**
+- All controller vibration is disabled in this release. The game's rumble requests and the controller rumble backend are no-ops, so the motors never run (no distracting buzzing and no extra battery drain).
+- Motors are still explicitly zeroed on title termination, soft reset, fatal errors and watchdog stalls as a safety measure.
+- The vsync watchdog still checks the game's frame heartbeat every 100 ms and logs `[PB] watchdog:` lines if a frame takes longer than 2 seconds.
 
 **Performance and resource usage**
-- The Aurora DVD worker thread is pinned to hardware thread 1 (its own core-0 sibling slot) instead of sharing the main thread's hardware thread.
+- The Aurora DVD worker thread and the stream read worker are pinned to dedicated hardware threads instead of sharing the main thread's slot.
 - Tight DVD polling loops now sleep 1 ms instead of spinning, freeing CPU time for rendering and audio.
 - The desktop ImGui/RmlUi user interface is disabled on Xbox: no font files are loaded (the 6 MB `res/` folder is no longer needed on the console), no per-frame UI updates, and no `imgui.ini` access.
 
@@ -68,12 +68,12 @@ Notes:
 | Right trigger (RT) | R |
 | Right bumper (RB) | Z |
 
-Rumble is supported on controller port 1.
+Controller vibration is disabled in this release.
 
 ## Known issues (Alpha 1.0)
 
-- **One minigame may still freeze.** If it happens, the watchdog will release the rumble motors after 2 seconds and log the stall. Please note the minigame name and attach `game:\partyboard.log`; the last `[PB] REL <name>` line before `[PB] watchdog: no vsync for 2 s` shows which module was running.
-- Audio is functional but may still have occasional glitches under heavy load; the new `[PB] audio:` statistics line on shutdown helps track this down.
+- **Not every minigame runs perfectly.** Most minigames are playable, but several run noticeably slowly; optimizing these minigames is planned for future updates. If a minigame misbehaves or freezes, note its name and attach `game:\partyboard.log`; the last `[PB] REL <name>` line before any `[PB] watchdog:` stall shows which module was running.
+- Audio crackle on board music has been fixed in this build; if you still hear any glitch during heavy scenes, please attach `game:\partyboard.log` with the `[PB] audio:` lines.
 - Performance is close to, but not consistently, 60 FPS in all scenes.
 - Only the USA version (`GMPE01`) is supported on Xbox 360.
 - The in-game desktop overlay/settings UI is not available on Xbox; settings use defaults and are stored automatically.

@@ -10,6 +10,9 @@
 #include "port/audio.h"
 #undef DVDReadAsync
 #define DVDReadAsync partyboard_audio_read_async
+#define msmStreamReadBusy(file) partyboard_audio_read_busy(&(file))
+#else
+#define msmStreamReadBusy(file) (DVDGetCommandBlockStatus(&(file).cb) != 0)
 #endif
 #ifdef BYTESWAPPING
 #include "port/byteswap.h"
@@ -152,7 +155,11 @@ static inline void msmStreamClose(s32 streamNo) {
     MSM_STREAM_SLOT* slot;
 
     slot = &StreamInfo.slot[streamNo];
+#ifdef TARGET_PC
+    partyboard_audio_cancel_reads(&slot->file);
+#endif
     DVDClose(&slot->file);
+    slot->readBusyF = 0;
     slot->status = 0;
 }
 
@@ -847,7 +854,7 @@ static void msmStreamData(s32 streamNo) {
         }
     }
     if (readSize != 0) {
-        if (DVDGetCommandBlockStatus(&slot->file.cb) != 0) {
+        if (msmStreamReadBusy(slot->file)) {
             if (slot->updateAramF != TRUE) {
                 slot->updateAramF = TRUE;
                 sndStreamMixParameterEx(slot->stid, 0, 64, 64, 0, 0);
@@ -908,7 +915,7 @@ static void msmStreamDvdCallback(s32 result, DVDFileInfo* fileInfo) {
         msmStreamClose(readSize);
         return;
     }
-    if (DVDGetCommandBlockStatus(&fileInfo->cb) == 0) {
+    if (result >= 0) {
         switch (slot->status) {
             case 2:
                 if (slot->slotL != -1) {
@@ -990,7 +997,7 @@ static void msmStreamDvdCallback2(s32 result, DVDFileInfo* fileInfo) {
     if (slot->shutdownF != 0) {
         slot->shutdownF = FALSE;
         msmStreamClose(readSize);
-    } else if (DVDGetCommandBlockStatus(&fileInfo->cb) == 0) {
+    } else if (result >= 0) {
         sndStreamARAMUpdate(slot->stid, (slot->bufNo != 0) ? 0 : slot->streamFrq / 2, slot->streamFrq / 2, 0, 0);
     } else {
         if (slot->status == 4) {
