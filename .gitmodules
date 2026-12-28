@@ -1,9 +1,9 @@
 [submodule "extern/musyx"]
 	path = extern/musyx
-	url = https://github.com/AxioDL/musyx
+	url = https://github.com/janosreichert0427-cmyk/musyx.git
 [submodule "extern/aurora"]
 	path = extern/aurora
-	url = https://github.com/encounter/aurora.git
+	url = https://github.com/janosreichert0427-cmyk/aurora.git
 [submodule "extern/libco"]
 	path = extern/libco
 	url = https://github.com/higan-emu/libco.git
