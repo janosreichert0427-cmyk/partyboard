@@ -19,12 +19,16 @@ static void *MessData_MesDataGet(void *messdata, u32 id)
     data = messdata;
     max_bank = *data;
 #ifdef TARGET_PC
+#ifdef BYTESWAPPING
     byteswap_s32(&max_bank);
+#endif
 #endif
     data++;
 #ifdef TARGET_PC
     ofs = *data;
+#ifdef BYTESWAPPING
     byteswap_s32(&ofs);
+#endif
     banks = (u16 *)(((u8 *)messdata) + ofs);
 #else
     banks = (u16 *)(((u8 *)messdata)+(*data));
@@ -32,7 +36,9 @@ static void *MessData_MesDataGet(void *messdata, u32 id)
     for(i = max_bank; i != 0; i--, banks += 2) {
 #ifdef TARGET_PC
         bank_pc = *banks;
+#ifdef BYTESWAPPING
         byteswap_u16(&bank_pc);
+#endif
         if(bank_pc == bank) {
             break;
         }
@@ -47,9 +53,13 @@ static void *MessData_MesDataGet(void *messdata, u32 id)
     }
 #ifdef TARGET_PC
     bank_pc = banks[1];
+#ifdef BYTESWAPPING
     byteswap_u16(&bank_pc);
+#endif
     ofs = data[bank_pc];
+#ifdef BYTESWAPPING
     byteswap_s32(&ofs);
+#endif
     return (((u8 *)messdata) + ofs);
 #else
     data += banks[1];
@@ -70,7 +80,9 @@ static void *_MessData_MesPtrGet(void *messbank, u32 id)
     data = messbank;
     max_index = *data;
 #if TARGET_PC
+#ifdef BYTESWAPPING
     byteswap_s32(&max_index);
+#endif
 #endif
     data++;
     if(max_index <= index) {
@@ -79,7 +91,9 @@ static void *_MessData_MesPtrGet(void *messbank, u32 id)
         data =  data+index;
 #ifdef TARGET_PC
         ofs = *data;
+#ifdef BYTESWAPPING
         byteswap_s32(&ofs);
+#endif
         return (((u8 *)messbank)+(ofs));
 #else
         return (((u8 *)messbank)+(*data));

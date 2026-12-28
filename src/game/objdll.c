@@ -12,6 +12,9 @@
 
 typedef s32 (*DLLProlog)(void);
 typedef void (*DLLEpilog)(void);
+#ifdef __XSDK__
+void (*xenon_rel_load(const char *file))(void);
+#endif
 
 #ifdef TARGET_PC
 typedef void (*DLLObjectSetup)(void);
@@ -113,7 +116,10 @@ omDllData *omDLLLink(omDllData **dll_ptr, s16 overlay, s16 flag)
 	dll = HuMemDirectMalloc(HEAP_SYSTEM, sizeof(omDllData));
 	*dll_ptr = dll;
 	dll->name = dllFile->name;
-#ifdef _WIN32
+#ifdef __XSDK__
+    void (*setup)(void) = xenon_rel_load(dllFile->name);
+    if (!setup) OSReport("objdll> DLL Link Failed %s\n", dllFile->name);
+#elif defined(_WIN32)
     dll->hModule = LoadLibrary(dllFile->name);
 	if (dll->hModule == NULL) {
 		OSReport("objdll>++++++++++++++++ DLL Link Failed\n");
@@ -140,7 +146,9 @@ omDllData *omDLLLink(omDllData **dll_ptr, s16 overlay, s16 flag)
 #endif
 	if(flag == 1) {
 		OSReport("objdll> %s prolog start\n", dllFile->name);
-#ifdef _WIN32
+#ifdef __XSDK__
+    if (setup) setup();
+#elif defined(_WIN32)
 		{
 		DLLObjectSetup objectSetup = (DLLObjectSetup)GetProcAddress(dll->hModule, "ObjectSetup");
 		objectSetup();
@@ -159,7 +167,8 @@ omDllData *omDLLLink(omDllData **dll_ptr, s16 overlay, s16 flag)
 void omDLLUnlink(omDllData *dll_ptr, s16 flag)
 {
 	OSReport("odjdll>Unlink DLL:%s\n", dll_ptr->name);
-#ifdef _WIN32
+#ifdef __XSDK__
+#elif defined(_WIN32)
     FreeLibrary(dll_ptr->hModule);
 #elif defined(__linux__) || defined(__APPLE__)
 	dlclose(dll_ptr->handle);

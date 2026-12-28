@@ -1085,12 +1085,16 @@ void ObjectSetup(void)
      void *dst;
      s32 decode_type;
 #ifdef TARGET_PC
+#ifdef BYTESWAPPING
      byteswap_u32(&size);
+#endif
 #endif
      dst = HuMemDirectMalloc(HEAP_DATA, size);
      decode_type = *src++;
 #ifdef TARGET_PC
+#ifdef BYTESWAPPING
      byteswap_s32(&decode_type);
+#endif
 #endif
      if(dst) {
          HuDecodeData(src, dst, size, decode_type);

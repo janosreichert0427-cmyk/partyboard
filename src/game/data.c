@@ -623,8 +623,12 @@ static void *HuDataDecodeIt(void *bufP, s32 bufOfs, s32 num, HeapID heap)
 		decodeType = *data++;
 		dataStart = data;
 #ifdef TARGET_PC
+#ifdef BYTESWAPPING
         byteswap_s32(&rawLen);
+#endif
+#ifdef BYTESWAPPING
         byteswap_s32(&decodeType);
+#endif
 #endif
 	}
 	switch(heap) {
@@ -682,7 +686,9 @@ void *HuDataReadNumHeapShortForce(s32 dataNum, s32 num, HeapID heap)
     }
     fileNumMax = *fileData;
 #ifdef TARGET_PC
+#ifdef BYTESWAPPING
     byteswap_s32(&fileNumMax);
+#endif
 #endif
     if(fileNumMax <= fileNum) {
         HuMemDirectFree(fileData);
@@ -694,7 +700,9 @@ void *HuDataReadNumHeapShortForce(s32 dataNum, s32 num, HeapID heap)
     dataHdr += fileNum+1;
     fileOfs = *dataHdr;
 #ifdef TARGET_PC
+#ifdef BYTESWAPPING
     byteswap_s32(&fileOfs);
+#endif
 #endif
     readOfs = OSRoundDown32B(fileOfs);
     if(fileNumMax <= fileNum+1) {
@@ -704,7 +712,9 @@ void *HuDataReadNumHeapShortForce(s32 dataNum, s32 num, HeapID heap)
         dataHdr++;
 #ifdef TARGET_PC
         dataOfs = *dataHdr;
+#ifdef BYTESWAPPING
         byteswap_s32(&dataOfs);
+#endif
         dataOfs -= readOfs;
 #else
         dataOfs = (*dataHdr)-readOfs;

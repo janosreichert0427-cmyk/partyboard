@@ -585,14 +585,18 @@ void fn_1_1A60(unkStruct3 *arg0)
                         if (temp_r21 != (temp_r28 + 1)) {
                             canvas_bmp_data[temp_r26] = ((sp28[temp_r28].r >> 3) << 10) | ((sp28[temp_r28].g >> 3) << 5) | (sp28[temp_r28].b >> 3) | 0x8000;
 #ifdef TARGET_PC
+#ifdef BYTESWAPPING
                             byteswap_u16(&canvas_bmp_data[temp_r26]);
+#endif
 #endif
                         }
                     }
                     else {
                         canvas_bmp_data[temp_r26] = ((sp38[temp_r28].r >> 3) << 10) | ((sp38[temp_r28].g >> 3) << 5) | (sp38[temp_r28].b >> 3) | 0x8000;
 #ifdef TARGET_PC
+#ifdef BYTESWAPPING
                         byteswap_u16(&canvas_bmp_data[temp_r26]);
+#endif
 #endif
                     }
                     if (temp_r21 != (temp_r28 + 1)) {

@@ -458,6 +458,9 @@ extern "C" int port_main(int argc, char* argv[]) {
 
     const std::string p = partyboard::getSettings().backend.isoPath;
     partyboard::iso::DiscInfo discInfo{};
+#ifdef __XSDK__
+    partyboard::getSettings().backend.isoPath.setValue("game:/mp4.iso");
+#else
     if (!p.empty() &&
         partyboard::iso::inspect(p.c_str(), discInfo) != partyboard::iso::ValidationError::Success)
     {
@@ -500,6 +503,7 @@ extern "C" int port_main(int argc, char* argv[]) {
         }
     }
 
+#endif
      std::string dvd_path = partyboard::getSettings().backend.isoPath;
 
     if (dvd_path.empty()) {
@@ -517,7 +521,11 @@ extern "C" int port_main(int argc, char* argv[]) {
 
     PartyBoard_IsGameLaunched = true;
 
+    #ifdef __XSDK__
+    if (false) {
+#else
     if (!partyboard::getSettings().backend.wasPresetChosen) {
+#endif
         partyboard::ui::push_document(std::make_unique<partyboard::ui::PresetWindow>());
     }
 

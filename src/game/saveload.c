@@ -385,7 +385,9 @@ void SLCommonSet(void)
     GWGameStat.create_time = create_time;
     memcpy(&saveBuf.data.stat, &GWGameStat, sizeof(GameStat));
 #ifdef TARGET_PC
+#ifdef BYTESWAPPING
     byteswap_gamestat(&saveBuf.data.stat);
+#endif
 #endif
     SLSaveDataInfoSet(&create_time);
 }
@@ -396,12 +398,16 @@ void SLSaveBoard(void)
 
     memcpy(&saveBuf.data.system, &GWSystem, sizeof(SystemState));
 #ifdef TARGET_PC
+#ifdef BYTESWAPPING
     byteswap_systemstate(&saveBuf.data.system);
+#endif
 #endif
     for (i = 0; i < 4; i++) {
         memcpy(SAVE_GET_PLAYER(i), &GWPlayer[i], sizeof(PlayerState));
 #ifdef TARGET_PC
+#ifdef BYTESWAPPING
         byteswap_playerstate((PlayerState*)SAVE_GET_PLAYER(i));
+#endif
 #endif
     }
 }
@@ -412,12 +418,16 @@ void SLSaveBoardStory(void)
 
     memcpy(&saveBuf.data.systemStory, &GWSystem, sizeof(SystemState));
 #ifdef TARGET_PC
+#ifdef BYTESWAPPING
     byteswap_systemstate(&saveBuf.data.systemStory);
+#endif
 #endif
     for (i = 0; i < 4; i++) {
         memcpy(SAVE_GET_PLAYER_STORY(i), &GWPlayer[i], sizeof(PlayerState));
 #ifdef TARGET_PC
+#ifdef BYTESWAPPING
         byteswap_playerstate((PlayerState*)SAVE_GET_PLAYER_STORY(i));
+#endif
 #endif
     }
 }
@@ -574,7 +584,9 @@ void SLLoadGameStat(void)
 {
     memcpy(&GWGameStat, &saveBuf.data.stat, sizeof(GameStat));
 #ifdef TARGET_PC
+#ifdef BYTESWAPPING
     byteswap_gamestat(&GWGameStat);
+#endif
 #endif
 }
 
@@ -584,12 +596,16 @@ void SLLoadBoard(void)
 
     memcpy(&GWSystem, &saveBuf.data.system, sizeof(SystemState));
 #ifdef TARGET_PC
+#ifdef BYTESWAPPING
     byteswap_systemstate(&GWSystem);
+#endif
 #endif
     for (i = 0; i < 4; i++) {
         memcpy(&GWPlayer[i], SAVE_GET_PLAYER(i), sizeof(PlayerState));
 #ifdef TARGET_PC
+#ifdef BYTESWAPPING
         byteswap_playerstate(&GWPlayer[i]);
+#endif
 #endif
         GWPlayerCfg[i].character = GWPlayer[i].character;
         GWPlayerCfg[i].pad_idx = GWPlayer[i].port;
@@ -605,12 +621,16 @@ void SLLoadBoardStory(void)
 
     memcpy(&GWSystem, &saveBuf.data.systemStory, sizeof(SystemState));
 #ifdef TARGET_PC
+#ifdef BYTESWAPPING
     byteswap_systemstate(&GWSystem);
+#endif
 #endif
     for (i = 0; i < 4; i++) {
         memcpy(&GWPlayer[i], SAVE_GET_PLAYER_STORY(i), sizeof(PlayerState));
 #ifdef TARGET_PC
+#ifdef BYTESWAPPING
         byteswap_playerstate(&GWPlayer[i]);
+#endif
 #endif
         GWPlayerCfg[i].character = GWPlayer[i].character;
         GWPlayerCfg[i].pad_idx = GWPlayer[i].port;
@@ -648,7 +668,9 @@ BOOL SLCheckSumCheck(void)
     u16 *save_checksum = (u16 *)&saveBuf.buf[sizeof(SaveBufData)];
     u16 checksum = SLCheckSumGet();
 #ifdef TARGET_PC
+#ifdef BYTESWAPPING
     byteswap_u16(&checksum);
+#endif
 #endif
     if (*save_checksum == checksum) {
         return TRUE;

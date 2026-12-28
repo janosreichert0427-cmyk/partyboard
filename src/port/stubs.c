@@ -389,17 +389,21 @@ void GXReadVCacheMetric(u32 *check, u32 *miss, u32 *stall)
     // puts("GXReadVCacheMetric is a stub");
 }
 
+#ifndef __XSDK__
 void GXSetDrawSync(u16 token)
 {
     // puts("GXSetDrawSync is a stub");
 }
+#endif
 
+#ifndef __XSDK__
 GXDrawSyncCallback GXSetDrawSyncCallback(GXDrawSyncCallback cb)
 {
     puts("GXSetDrawSyncCallback is a stub");
     // TODO
     return cb;
 }
+#endif
 
 void PPCSync(void)
 {
@@ -411,10 +415,12 @@ void GXUnknownu16(const u16 x)
     puts("GXUnknownu16 is a stub");
 }
 
+#ifndef __XSDK__
 void GXWaitDrawDone(void)
 {
     // puts("GXWaitDrawDone is a stub");
 }
+#endif
 
 void GXResetWriteGatherPipe(void)
 {

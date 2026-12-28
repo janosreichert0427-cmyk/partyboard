@@ -951,45 +951,61 @@ s32 BoardSpaceRead(s32 layer, s32 data_num)
     u8 *data_base;
     data_base = data = HuDataSelHeapReadNum(data_num, MEMORY_DEFAULT_NUM, HEAP_DATA);
 #if TARGET_PC
+#ifdef BYTESWAPPING
     byteswap_u32((u32 *)data);
+#endif
 #endif
     spaceCnt[layer] = *(u32 *)data;
     data += sizeof(u32);
     space = &spaceData[layer][0];
     for (i = 0; i < spaceCnt[layer]; i++, space++) {
 #if TARGET_PC
+#ifdef BYTESWAPPING
         byteswap_vec((Vec *)data);
+#endif
 #endif
         memcpy(&space->pos, data, sizeof(Vec));
         data += sizeof(Vec);
 #if TARGET_PC
+#ifdef BYTESWAPPING
         byteswap_vec((Vec *)data);
+#endif
 #endif
         memcpy(&space->rot, data, sizeof(Vec));
         data += sizeof(Vec);
 #if TARGET_PC
+#ifdef BYTESWAPPING
         byteswap_vec((Vec *)data);
+#endif
 #endif
         memcpy(&space->scale, data, sizeof(Vec));
         data += sizeof(Vec);
 #if TARGET_PC
+#ifdef BYTESWAPPING
         byteswap_u32((u32 *)data);
+#endif
 #endif
         space->flag = *(u32 *)data;
         data += sizeof(u32);
 #if TARGET_PC
+#ifdef BYTESWAPPING
         byteswap_u16((u16 *)data);
+#endif
 #endif
         space->type = *(u16 *)data;
         data += sizeof(u16);
 #if TARGET_PC
+#ifdef BYTESWAPPING
         byteswap_u16((u16 *)data);
+#endif
 #endif
         space->link_cnt = *(u16 *)data;
         data += sizeof(u16);
         for (j = 0; j < space->link_cnt; j++) {
 #if TARGET_PC
+#ifdef BYTESWAPPING
             byteswap_u16((u16 *)data);
+#endif
 #endif
             space->link[j] = (*(u16 *)data) + 1;
             data += sizeof(u16);
